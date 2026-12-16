@@ -31,7 +31,7 @@ dependencies = [
     "httpx==0.29.0",
     "aiosqlite==0.22.1",
     "python-dotenv==1.2.4",
-    "uvicorn==0.55.0",
+    "uvicorn==0.56.0",
     "cryptography==51.0.1",
 ]
 
@@ -41,7 +41,7 @@ dev = [
     "pytest-asyncio==1.5.0",
     "pytest-cov>=7.1.0",
     "respx==0.23.1",
-    "ruff==0.17.6",
+    "ruff==0.17.7",
 ]
 
 [project.scripts]
