@@ -292,6 +292,8 @@ Once the container is running, you need to register it as an MCP server so Claud
 
 **Authentication:** If you set `MCP_AUTH_TOKEN` in your `.env` (recommended), you need to pass it as a Bearer token header when registering. If you didn't set one, the server accepts unauthenticated requests.
 
+**Health check:** `GET /health` returns an empty 200 and never needs the token. Point uptime monitors there, not at `/mcp`: every plain GET on `/mcp` opens an MCP session.
+
 Via CLI (recommended):
 
 ```bash
