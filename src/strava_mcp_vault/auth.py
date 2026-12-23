@@ -3,6 +3,7 @@
 If MCP_AUTH_TOKEN is set in the environment, all incoming HTTP requests
 must include a matching Authorization: Bearer <token> header. If the
 env var is not set, all requests are allowed (backwards compatible).
+The one exception is HEALTH_PATH, which never needs a token.
 
 Uses a pure ASGI middleware instead of BaseHTTPMiddleware to avoid
 assertion errors with the long-lived streaming responses that both
@@ -14,6 +15,10 @@ import logging
 import os
 
 logger = logging.getLogger(__name__)
+
+#: The liveness route, and the only path served without the bearer token.
+#: Compared for equality, never as a prefix, so nothing else is exempt.
+HEALTH_PATH = "/health"
 
 
 class BearerAuthMiddleware:
@@ -29,7 +34,7 @@ class BearerAuthMiddleware:
         self.token = token
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] == "http":
+        if scope["type"] == "http" and scope.get("path") != HEALTH_PATH:
             headers = dict(scope.get("headers", []))
             auth_value = headers.get(b"authorization", b"").decode()
             if auth_value != f"Bearer {self.token}":

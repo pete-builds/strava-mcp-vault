@@ -7,7 +7,10 @@ from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 from mcp.server import MCPServer
 from pydantic import ConfigDict, model_validator
+from starlette.requests import Request
+from starlette.responses import Response
 
+from strava_mcp_vault.auth import HEALTH_PATH, maybe_add_auth
 from strava_mcp_vault.cache.db import CacheDB
 from strava_mcp_vault.cache.geocode import forward_geocode, reverse_geocode_many
 from strava_mcp_vault.cache.manager import CacheManager
@@ -106,6 +109,17 @@ port = int(os.getenv("STRAVA_MCP_PORT", "18201"))
 HTTP_HOST = "0.0.0.0"
 
 mcp = MCPServer("strava-vault", lifespan=lifespan)
+
+
+# Liveness must stay off /mcp: every bare GET there opens a transport session.
+# mcp 2.1.1 never closed them, so a 30s healthcheck leaked about 80 MB a day.
+# mcp 2.3.0 discards them at once, but a probe should not depend on that.
+# Reachable without the bearer token (see auth.py), so it must never say anything
+# beyond the status code.
+@mcp.custom_route(HEALTH_PATH, methods=["GET"])
+async def health(_request: Request) -> Response:
+    return Response(status_code=200)
+
 
 # --- Tool annotations ---
 # Nothing in an MCP manifest distinguishes delete_vault_activity from
@@ -873,8 +887,6 @@ def build_app():
     Do not "simplify" this to streamable_http_app().
     See tests/test_transport_host.py, which fails if this argument is dropped.
     """
-    from strava_mcp_vault.auth import maybe_add_auth
-
     return maybe_add_auth(mcp.streamable_http_app(host=HTTP_HOST))
 
 
