@@ -208,11 +208,15 @@ class CacheManager:
         Local-first: reads from the vault if it has data.
         Falls back to the API if the vault is empty.
         """
+        # Clamp both ends. min(count, 200) alone let a negative count through,
+        # and SQLite treats a negative LIMIT as no limit at all, so count=-1
+        # returned the whole vault despite the documented maximum of 200.
+        count = max(1, min(count, 200))
         vault_count = await self.db.get_vault_activity_count()
 
         if vault_count > 0:
             raw_activities = await self.db.get_vault_activities(
-                limit=min(count, 200),
+                limit=count,
                 sport_type=sport_type,
                 after=after,
                 before=before,
@@ -227,7 +231,7 @@ class CacheManager:
             if cached is not None:
                 return cached
 
-            raw = await self.client.get_activities(per_page=min(count, 200))
+            raw = await self.client.get_activities(per_page=count)
             shaped = [_shape_activity(a) for a in raw[:count]]
 
             await self.db.set_cached(key, category, shaped, TTL[category])

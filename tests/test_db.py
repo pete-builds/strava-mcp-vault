@@ -123,6 +123,12 @@ async def test_get_vault_activities_with_date_filter(tmp_db, sample_activities_b
         assert a["start_date_local"] >= "2026-04-02T00:00:00"
 
 
+async def test_get_vault_activities_negative_limit_returns_nothing(tmp_db, sample_activities_batch):
+    """SQLite treats a negative LIMIT as unlimited; the vault must not."""
+    await tmp_db.upsert_activities_batch(sample_activities_batch)
+    assert await tmp_db.get_vault_activities(limit=-1) == []
+
+
 async def test_get_vault_activity_count(tmp_db, sample_activities_batch):
     await tmp_db.upsert_activities_batch(sample_activities_batch)
     assert await tmp_db.get_vault_activity_count() == 5

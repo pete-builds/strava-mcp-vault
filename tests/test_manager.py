@@ -55,6 +55,33 @@ async def test_get_recent_activities_from_vault(cache_manager, tmp_db, sample_ac
     cache_manager.client.get_activities.assert_not_called()
 
 
+async def test_get_recent_activities_count_is_clamped(cache_manager, tmp_db):
+    """A negative count must not return the whole vault.
+
+    SQLite treats a negative LIMIT as unlimited, so before the clamp
+    count=-1 bypassed the documented maximum of 200 and returned every
+    stored activity.
+    """
+    await tmp_db.upsert_activities_batch(
+        [
+            {
+                "id": i,
+                "name": f"Activity {i}",
+                "sport_type": "Run",
+                "distance": 1000,
+                "moving_time": 60,
+                "start_date": "2026-04-01T12:00:00Z",
+                "start_date_local": "2026-04-01T08:00:00",
+                "gear_id": None,
+            }
+            for i in range(205)
+        ]
+    )
+    assert len(await cache_manager.get_recent_activities(count=-1)) == 1
+    assert len(await cache_manager.get_recent_activities(count=0)) == 1
+    assert len(await cache_manager.get_recent_activities(count=1000)) == 200
+
+
 async def test_get_recent_activities_empty_vault_uses_api(cache_manager):
     """When vault is empty, falls back to API."""
     cache_manager.client.get_activities.return_value = [

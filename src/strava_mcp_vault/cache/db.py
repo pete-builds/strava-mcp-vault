@@ -325,7 +325,9 @@ class CacheDB:
 
         where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
         query = f"SELECT data FROM activities {where} ORDER BY start_date DESC LIMIT ? OFFSET ?"
-        params.extend([limit, offset])
+        # SQLite treats a negative LIMIT as unlimited, so a negative limit
+        # from any caller would return the whole vault instead of nothing.
+        params.extend([max(0, limit), max(0, offset)])
 
         cursor = await self._db.execute(query, params)
         rows = await cursor.fetchall()
